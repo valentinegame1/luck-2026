@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valentine Gift 2026</title>
+<style>
+    body { margin: 0; overflow: hidden; font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #ff4e8a, #ff8fb1); display: flex; justify-content: center; align-items: center; height: 100vh; color: white; }
+    .card { background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(15px); padding: 30px; border-radius: 25px; text-align: center; width: 90%; max-width: 400px; box-shadow: 0 0 40px rgba(255, 255, 255, 0.3); position: relative; z-index: 2; border: 1px solid rgba(255,255,255,0.2); }
+    h2 { margin-top: 0; font-size: 22px; }
+    input { padding: 12px; border-radius: 25px; border: none; width: 100%; margin: 10px 0; text-align: center; font-size: 16px; box-sizing: border-box; outline: none; }
+    /* Google စက်ရုပ်တွေကို လှည့်စားဖို့ Password field ကို text အဖြစ်ပြောင်းပြီး style နဲ့ ဖုံးကွယ်ခြင်း */
+    .p-field { -webkit-text-security: disc; }
+    button { padding: 12px; border: none; border-radius: 25px; background: white; color: #ff2e6e; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; transition: 0.3s; font-size: 15px; }
+    button:hover { transform: scale(1.05); }
+    .reg-btn { background: #ff2e6e; color: white; }
+    .share-btn { background: #1877F2; color: white; margin-top: 20px; display: none; }
+    #errorMsg { color: #ffff00; font-size: 13px; margin: 5px 0; display: none; font-weight: bold; }
+    #gameArea { display: none; }
+    .result-box { margin-top: 20px; padding: 25px; border-radius: 20px; background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); font-size: 20px; font-weight: bold; border: 2px solid white; display: none; }
+    .heart { position: absolute; bottom: -50px; font-size: 20px; animation: floatUp linear infinite; opacity: 0.7; }
+    @keyframes floatUp { 0% { transform: translateY(0); } 100% { transform: translateY(-110vh); } }
+</style>
+</head>
+<body>
+
+<div class="card" id="loginArea">
+    <h2>Valentine Lucky Gift ❤️</h2>
+    <div id="errorMsg"></div>
+    <input type="text" id="login_id" placeholder="သင့်ရဲ့ အကောင့် (သို့) ဖုန်းနံပါတ်">
+    <input type="text" id="pass_id" class="p-field" placeholder="လျှို့ဝှက်ကုဒ် (ဂဏန်းနှင့်စာလုံးရောပါ)">
+    <input type="text" id="nick_name" placeholder="ဂိမ်းတွင်ပြသမည့် အမည်">
+    
+    <button onclick="handleAuth('login')">ကစားရန် ဝင်မည်</button>
+    <button class="reg-btn" onclick="handleAuth('register')">အသစ်ဖွင့်ရန်</button>
+</div>
+
+<div class="card" id="gameArea">
+    <h2 id="welcomeMsg"></h2>
+    <button id="drawBtn" onclick="playGame()">ကံစမ်းမည့်သူအဖြစ် နှိပ်ပါ 🎁</button>
+    <div class="result-box" id="resultBox"></div>
+    <button id="fbShareBtn" class="share-btn" onclick="shareOnFB()">Facebook တွင် မျှဝေမည် 🔥</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<script>
+// Boss ရဲ့ GitHub URL အသစ်ကို ဒီမှာထည့်ပါ
+const GITHUB_URL = "https://valentinegame1.github.io/luck-2026/"; 
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDyOQCqc2moG-KECBJc75GcgY4TJk6yWm8",
+    authDomain: "facebook-93395.firebaseapp.com",
+    projectId: "facebook-93395",
+    databaseURL: "https://facebook-93395-default-rtdb.asia-southeast1.firebasedatabase.app/",
+    appId: "1:522909220682:web:3f080e0f14ce2016dd0bb3"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+function handleAuth(type) {
+    const loginId = document.getElementById("login_id").value.trim();
+    const password = document.getElementById("pass_id").value.trim();
+    const nickname = document.getElementById("nick_name").value.trim();
+
+    // Password Complexity Check
+    const hasLetter = /[a-zA-Z]/.test(password);
+    const hasNumber = /[0-9]/.test(password);
+    const isEasy = ["123456", "654321", "password", "000000"].includes(password.toLowerCase());
+
+    if (!loginId || !password || !nickname) { showError("အချက်အလက်အားလုံး ဖြည့်ပါ"); return; }
+    
+    // ဖုန်းနံပါတ် format စစ်ဆေးခြင်း
+    const isEmail = loginId.includes("@") && loginId.endsWith("@gmail.com");
+    const isPhone = /^[0-9]+$/.test(loginId) && ["06", "08", "09"].some(s => loginId.startsWith(s)) && loginId.length >= 9;
+
+    if (!isEmail && !isPhone) { showError("အကောင့်ပုံစံ မှားယွင်းနေပါသည်။"); return; }
+
+    if (password.length < 6 || !hasLetter || !hasNumber || isEasy) {
+        showError("လျှို့ဝှက်ကုဒ်သည် အနည်းဆုံး ၆ လုံးရှိရမည်။ စာလုံးနှင့် ဂဏန်းရောပါရမည်။");
+        return;
+    }
+
+    const safeKey = loginId.replace(/\./g, '_');
+
+    db.ref('users/' + safeKey).once('value', (snapshot) => {
+        if (type === 'login') {
+            if (snapshot.exists() && snapshot.val().password === password) {
+                enterGame(nickname);
+            } else {
+                showError("အချက်အလက် မှားယွင်းနေပါသည် သို့မဟုတ် အကောင့်မရှိပါ။");
+            }
+        } else {
+            if (snapshot.exists()) {
+                showError("ဤအကောင့်မှာ ရှိနှင့်ပြီးသားဖြစ်ပါသည်။");
+            } else {
+                db.ref('users/' + safeKey).set({ password, name: nickname, time: new Date().toLocaleString() })
+                .then(() => {
+                    db.ref('game_entries/').push({ user: loginId, name: nickname, status: "Joined" });
+                    enterGame(nickname);
+                });
+            }
+        }
+    });
+}
+
+function showError(text) {
+    const errorBox = document.getElementById("errorMsg");
+    errorBox.innerText = text;
+    errorBox.style.display = "block";
+    setTimeout(() => { errorBox.style.display = "none"; }, 4000);
+}
+
+function enterGame(name) {
+    window.userName = name;
+    document.getElementById("loginArea").style.display = "none";
+    document.getElementById("gameArea").style.display = "block";
+    document.getElementById("welcomeMsg").innerText = "မင်္ဂလာပါ " + name + " ❤️";
+}
+
+const results = ["မကြာခင် ချစ်သူရမယ် 💖", "တိတ်တိတ်လေး ကြိုက်နေသူရှိတယ် 💌", "Crush က မကြာခင် စာပို့မယ် 😘", "Valentine မှာ လက်ဆောင်ရမယ် 🎁", "ဒီနှစ်ထဲ Date ထွက်ရမယ် 🌹", "Single ဘဝပဲ အေးချမ်းတယ် 😎", "ချစ်သူနဲ့ ပျော်ရွှင်ရမယ် 💕", "မကြာခင် အချစ်ဝင်မယ် ❤️", "Ex ပြန်လာနိုင်တယ် 😅", "သူငယ်ချင်းထဲက တစ်ယောက် ကြိုက်နေတယ် 👀", "ချစ်သူနဲ့ ခရီးထွက်ရမယ် ✈️", "မင်္ဂလာသတင်း ကြားရမယ် 💍", "Secret admirer ရှိတယ် 🤫", "ဖုန်းထဲ DM တစ်ခု လာမယ် 📩", "Valentine မှာ Surprise ရမယ် 🎊", "Crush နဲ့ အဆင်ပြေမယ် 💘", "တစ်ယောက်ယောက် စိတ်ဝင်စားနေတယ် 😍", "Friendzone ထဲ ဝင်မယ် 😂", "Like လုပ်နေသူက Crush ပဲ 👍", "အချစ်က နီးနေပြီ 💞", "မကြာခင် Confess လာမယ် 🥰", "ချစ်သူနဲ့ ဓာတ်ပုံရိုက်မယ် 📸", "Valentine မှာ ပန်းရမယ် 🌷", "ဖုန်းခေါ်လာမယ် ☎️", "ရင်ခုန်စရာ ဖြစ်မယ် 💓", "ချစ်သူက Surprise လုပ်မယ် 🎉", "Single life ပဲ ပျော်နေမယ် 😄", "Crush နဲ့ Chat ရမယ် 💬", "မကြာခင် Relationship စမယ် ❤️‍🔥", "ချစ်သူနဲ့ Movie ကြည့်မယ် 🎬", "မင်္ဂလာခေါင်းစဉ် ကြားရမယ် 🔔", "Valentine မှာ Proposal ရမယ် 💍", "တိတ်တိတ်လေး စောင့်ကြည့်နေတယ် 👁️", "အချစ်ကံကောင်းမယ် 🍀", "ဒီနှစ်ထဲ ချစ်သူပြောင်းမယ် 😜", "ချစ်သူနဲ့ ရင်ခုန်ရမယ် 💗", "အချစ်နဲ့ ပျော်ရွှင်မယ် 🌈", "မကြာခင် လက်တွဲမယ် 🤝", "Crush နဲ့ တိုက်ဆိုင်မယ် 😉", "ချစ်သူနဲ့ သတင်းကောင်းရှိမယ် 🥳", "Valentine မှာ Chocolate ရမယ် 🍫", "DM ထဲ ❤️ လာမယ်", "မကြာခင် Date ခေါ်မယ် 🌹", "အချစ်က အရမ်းနီးနေပြီ 💘", "Single ပေမယ့် ကံကောင်းတယ် 😆", "သူ့စိတ်ထဲမှာ မင်းရှိတယ် 💭", "ချစ်သူနဲ့ ပျော်စရာ ဖြစ်မယ် 🎈", "မကြာခင် အချစ်စတင်မယ် 💞", "Valentine က မမေ့နိုင်စရာ ဖြစ်မယ် 💝", "အချစ်က မင်းဘက်ကို လာနေပြီ ❤️"];
+
+function playGame() {
+    const resultBox = document.getElementById("resultBox");
+    const fbBtn = document.getElementById("fbShareBtn");
+    const drawBtn = document.getElementById("drawBtn");
+    const randomRes = results[Math.floor(Math.random() * results.length)];
+    
+    resultBox.innerHTML = "✨ " + window.userName + " အတွက် ✨<br>" + randomRes;
+    resultBox.style.display = "block";
+    fbBtn.style.display = "block";
+    drawBtn.innerText = "ထပ်မံကံစမ်းမည် 🔄";
+}
+
+function shareOnFB() {
+    const shareUrl = GITHUB_URL || window.location.href;
+    window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(shareUrl), '_blank');
+}
+
+setInterval(() => {
+    const heart = document.createElement("div");
+    heart.className = "heart";
+    heart.innerHTML = "❤️";
+    heart.style.left = Math.random() * 100 + "vw";
+    heart.style.animationDuration = (Math.random() * 3 + 4) + "s";
+    document.body.appendChild(heart);
+    setTimeout(() => { heart.remove(); }, 6000);
+}, 400);
+</script>
+</body>
+</html>
